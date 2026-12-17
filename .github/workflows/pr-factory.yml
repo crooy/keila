@@ -1,0 +1,109 @@
+name: PR factory
+
+# Triage every pull request with a model, and review the ones labelled
+# needs-review. See .github/pr-factory/README.md for the security model.
+#
+# pull_request_target runs this file from the default branch, with secrets,
+# also for pull requests from forks, and without first-time contributor
+# approval. That is only safe because no job checks out, builds, or runs code
+# from the pull request: the script reads the diff through the API and treats
+# it as untrusted data.
+on: # zizmor: ignore[dangerous-triggers] no PR code is checked out or run
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, edited, labeled]
+
+permissions: {}
+
+# Code and text changes share one queue per pull request and cancel each other.
+# Label changes use their own queue and never cancel anything. A review checks
+# the head commit and the label again before it posts, so a push still wins.
+concurrency:
+  group: pr-factory-${{ github.event.pull_request.number }}-${{ github.event.action == 'labeled' && 'label' || 'update' }}
+  cancel-in-progress: ${{ github.event.action != 'labeled' }}
+
+jobs:
+  triage:
+    # Any change: withdraw an earlier needs-review label, mark an old review
+    # outdated, then triage again. Pull requests to other branches and drafts
+    # end as triage:needs-human, so they also lose an earlier approval.
+    if: >-
+      github.event.action != 'labeled' &&
+      github.event.pull_request.state == 'open' &&
+      (!github.event.pull_request.draft || github.event.action == 'converted_to_draft')
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+      statuses: write
+    outputs:
+      label: ${{ steps.triage.outputs.label }}
+      head: ${{ steps.triage.outputs.head }}
+    steps:
+      - name: Check out the default branch (never the pull request)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            .github/pr-factory
+            MISSION.md
+            VISION.md
+          sparse-checkout-cone-mode: false
+
+      - name: Triage
+        id: triage
+        run: python3 -I .github/pr-factory/factory.py
+        env:
+          FACTORY_MODE: triage
+          PR_ACTION: ${{ github.event.action }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GITHUB_TOKEN: ${{ github.token }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          TRIAGE_MODEL: ${{ vars.PR_FACTORY_TRIAGE_MODEL || 'typesafe/jev-router' }}
+
+  review:
+    needs: triage
+    # Two ways in:
+    # 1. Triage succeeded and chose needs-review for one head commit
+    #    (labels set by the workflow token start no new runs).
+    # 2. A person with triage access added needs-review by hand. The review
+    #    covers the head commit at that moment.
+    if: >-
+      !cancelled() &&
+      github.event.pull_request.state == 'open' &&
+      github.event.pull_request.base.ref == github.event.repository.default_branch &&
+      !github.event.pull_request.draft && (
+        (needs.triage.result == 'success' && needs.triage.outputs.label == 'needs-review') ||
+        (github.event.action == 'labeled' &&
+         github.event.label.name == 'needs-review' &&
+         github.event.sender.type != 'Bot')
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+    steps:
+      - name: Check out the default branch (never the pull request)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            .github/pr-factory
+            MISSION.md
+            VISION.md
+          sparse-checkout-cone-mode: false
+
+      - name: Review
+        run: python3 -I .github/pr-factory/factory.py
+        env:
+          FACTORY_MODE: review
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          EXPECTED_HEAD: ${{ needs.triage.outputs.head || github.event.pull_request.head.sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          REVIEW_MODEL: ${{ vars.PR_FACTORY_REVIEW_MODEL || 'deepseek/deepseek-v4.1-flash-1214' }}
