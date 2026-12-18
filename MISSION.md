@@ -1,15 +1,20 @@
-<!-- pr-factory: draft -->
-<!-- Remove the line above when this file is final. Until then, the PR factory
-     sends every pull request to a human (label triage:needs-human). -->
-
 # Mission
 
-TODO: one paragraph. Who this fork serves, and what problem it solves for them.
+A small, stable, reliable, easy and secure newsletter tool that you run on
+your own server.
 
 ## In scope
 
-- TODO: for example, bug fixes, security fixes, sender adapters, translations
+- Bug fixes and security fixes
+- Fixes that make sending, bounces, unsubscribes and contact import more reliable
+- Support for more email providers, such as Lettermint
+- Changes that make Keila easier to install, configure or update
+- Translations
 
 ## Out of scope
 
-- TODO: for example, features for the paid cloud edition, rewrites, new dependencies without a clear need
+- Big new features that make the tool larger or harder to run
+- Big rewrites or new frameworks
+- New libraries without a clear need
+- More tracking or data collection than Keila already does
+- Changes that only help one company

@@ -51,7 +51,7 @@ SENSITIVE_PATHS = re.compile(
     r"^(\.github/|\.devcontainer/|ops/|rel/|config/|priv/repo/migrations/"
     r"|mix\.exs$|mix\.lock$|\.tool-versions$|\.gitmodules$|dprint\.json$|zizmor\.yml$"
     r"|(.*/)?package(-lock)?\.json$|(.*/)?(yarn\.lock|pnpm-lock\.yaml|\.npmrc|\.yarnrc.*)$"
-    r"|(.*/)?Dockerfile[^/]*$|(.*/)?docker-compose[^/]*$|.*\.sh$|MISSION\.md$|VISION\.md$"
+    r"|(.*/)?Dockerfile[^/]*$|(.*/)?docker-compose[^/]*$|.*\.sh$|MISSION\.md$|VISION\.md$|MANDATES\.md$"
     r"|\.circleci/|\.gitlab-ci\.yml$|Jenkinsfile$|(.*/)?\.env[^/]*$|Procfile$|fly\.toml$"
     r"|(.*/)?[^/]*\.config\.(js|cjs|mjs|ts)$|(.*/)?tsconfig[^/]*\.json$)"
 )
@@ -429,7 +429,7 @@ def render_review(text: str, base: str, head: str, model: str) -> str:
     return (
         f"{REVIEW_MARKER}\n### Automated review of {head}\n\nDiff: `{base[:12]}...{head[:12]}`. "
         f"Written by a model (`{model}`) from the diff only. It can be wrong or manipulated by the pull request. "
-        f"A maintainer decides on merging.\n\n{fence}text\n{text}\n{fence}\n"
+        f"It does not approve a merge by itself.\n\n{fence}text\n{text}\n{fence}\n"
     )
 
 

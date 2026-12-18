@@ -1,6 +1,6 @@
 # PR factory
 
-The PR factory triages every pull request with a model. It reviews only the pull requests labelled `needs-review`. A maintainer always decides on merging.
+The PR factory triages every pull request with a model. It reviews only the pull requests labelled `needs-review`. Merge rules are in `MANDATES.md`.
 
 ```
 pull request opened or updated
@@ -15,7 +15,7 @@ pull request opened or updated
   needs-review ──► review model ──► one comment on the pull request
                                           │
                                           ▼
-                                 maintainer merges, or not
+               merged once reviewed and in line with the mission
 ```
 
 ## Setup
@@ -45,4 +45,4 @@ The script creates its four labels itself on the first run.
 - The review is posted inside a code block. Links, @mentions, images and HTML in it do not render. Hidden Unicode direction characters are removed.
 - The jobs have the smallest token permissions: read contents, write issues for labels and comments, and write commit statuses for the triage cache. They cannot push or merge.
 - `actions/checkout` is pinned to a commit. The script uses only the Python standard library.
-- Merging stays manual. The factory only labels and comments.
+- The factory only labels and comments. Its token cannot merge. Merge rules are in `MANDATES.md`.
