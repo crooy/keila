@@ -1,0 +1,56 @@
+name: Merge gate
+
+# Sets the commit status `merge-gate` on the head of a pull request.
+# Green means an agent may merge it (see MANDATES.md and .github/pr-factory/gate.py).
+# It runs when checks finish, when the pull request or a review changes, and
+# every 15 minutes for all open pull requests. The PR factory also runs it
+# after triage, because label changes by a workflow start no new runs.
+# Like the PR factory it never checks out or runs code from the pull request.
+on: # zizmor: ignore[dangerous-triggers] no PR code is checked out or run
+  workflow_run:
+    workflows: [CI, Workflow checks]
+    types: [completed]
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, edited, labeled, unlabeled]
+  pull_request_review:
+    types: [submitted, dismissed]
+  schedule:
+    - cron: "*/15 * * * *"
+
+permissions: {}
+
+concurrency:
+  # One queue per head commit, so a slow run cannot overwrite a newer result.
+  group: merge-gate-${{ github.event.pull_request.head.sha || github.event.workflow_run.head_sha || 'sweep' }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    name: merge gate
+    # Reviews on outside pull requests get a read-only token. The sweep picks those up.
+    if: >-
+      github.event_name != 'pull_request_review' ||
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+      checks: read
+      statuses: write
+    steps:
+      - name: Check out the default branch (never the pull request)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: .github/pr-factory
+          sparse-checkout-cone-mode: false
+
+      - name: Decide
+        run: python3 -I .github/pr-factory/gate.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}

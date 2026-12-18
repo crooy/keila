@@ -86,6 +86,7 @@ jobs:
       contents: read
       issues: write
       pull-requests: read
+      statuses: write
     steps:
       - name: Check out the default branch (never the pull request)
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -107,3 +108,33 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           REVIEW_MODEL: ${{ vars.PR_FACTORY_REVIEW_MODEL || 'deepseek/deepseek-v4.1-flash-1214' }}
+
+  gate:
+    name: merge gate
+    # Labels set by this workflow start no new runs, so update the merge gate here.
+    needs: [triage, review]
+    if: >-
+      !cancelled() &&
+      github.event.pull_request.state == 'open'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+      checks: read
+      statuses: write
+    steps:
+      - name: Check out the default branch (never the pull request)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: .github/pr-factory
+          sparse-checkout-cone-mode: false
+
+      - name: Update the merge gate
+        run: python3 -I .github/pr-factory/gate.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}

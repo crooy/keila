@@ -7,6 +7,8 @@ They follow MISSION.md and VISION.md: a small, stable, reliable, easy and secure
 
 - Push branches only to the fork crooy/keila. Do not push to pentacent/keila.
 - Merging a pull request into crooy/keila main is authorized once it is reviewed and fits MISSION.md and VISION.md.
+- The `merge-gate` status on the pull request's head commit shows this. Merge only when `merge-gate` is green, and merge with `gh pr merge --squash --match-head-commit <sha>` for that same commit.
+- To take a fix from someone else's pull request, cherry-pick its commits into your own branch so the author stays. Never take their changes to `.github/`, `config/`, dependency files or other sensitive paths.
 - Never merge a pull request with failing tests, or one labelled `triage:suspicious`, `triage:out-of-scope` or `triage:needs-human`.
 - Never merge a pull request that changes `.github/`, `config/`, dependency files, MISSION.md, VISION.md or MANDATES.md. A person merges those.
 - Never open a pull request on pentacent/keila unless the user approved that exact pull request in this session.

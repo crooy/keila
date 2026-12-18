@@ -2,10 +2,12 @@
 
 Keila is an Elixir/Phoenix newsletter app (LiveView, Ecto, PostgreSQL, Oban, Swoosh).
 
+Read MISSION.md and VISION.md first. Say clearly when a change does not fit them.
+
 Focus on:
 - Correctness and security: authorization per project, secrets in sender configs, XSS in templates, SQL injection in raw queries.
-- Upstream conventions: sender adapters live in `lib/keila/mailings/sender_adapters/` and follow the Postmark/Mailgun shape; new runtime settings go in `config/runtime.exs` with an entry in its error message.
+- Keila conventions: sender adapters live in `lib/keila/mailings/sender_adapters/` and follow the Postmark and Mailgun shape. New runtime settings go in `config/runtime.exs` with an entry in its error message.
 - Tests in `test/` for new behaviour, in the existing test file for that area.
-- Code under `extra/` is not AGPLv3; do not suggest moving code across that boundary.
+- Code under `extra/` has a different license than the rest. Do not suggest moving code between `extra/` and the rest.
 
-Skip formatting nits; `mix format --check-formatted` runs in CI.
+Skip formatting comments. The tests check formatting with `mix format --check-formatted`.

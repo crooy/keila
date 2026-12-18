@@ -19,6 +19,8 @@ jobs:
       with_extra: "1"
 
   test-cloud:
+    # Needs the Keila Cloud license, which only pentacent/keila has.
+    if: github.repository == 'pentacent/keila'
     uses: ./.github/workflows/test.yml
     secrets:
       KEILA_CLOUD_LICENSE: ${{ secrets.KEILA_CLOUD_LICENSE }}
@@ -28,7 +30,7 @@ jobs:
 
   build:
     name: Build and push Docker image
-    if: github.ref == 'refs/heads/main'
+    if: github.repository == 'pentacent/keila' && github.ref == 'refs/heads/main'
     needs:
       - test-agplv3
       - test-with-extra

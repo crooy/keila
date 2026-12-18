@@ -1,30 +1,50 @@
 # PR factory
 
-The PR factory triages every pull request with a model. It reviews only the pull requests labelled `needs-review`. Merge rules are in `MANDATES.md`.
+Every pull request goes through three checks. The merge gate combines them into one status, `merge-gate`. When it is green, an agent may merge the pull request (see `MANDATES.md`).
 
 ```
 pull request opened or updated
-        │
-        ▼
+ │
+ ├─ CI ──────────────── tests, compile warnings, formatting      (ci.yml)
+ ├─ Workflow checks ─── workflow lint, PR factory tests          (workflow-checks.yml)
+ └─ PR factory ──────── hard rules + jev triage → one label      (pr-factory.yml)
+                        needs-review → diff review → status pr-factory/review
+ │
+ ▼
+merge gate ──► status merge-gate on the head commit             (merge-gate.yml)
+   green   : needs-review, all checks passed, reviewed for this commit,
+             no sensitive files changed, nobody asked for changes
+   pending : something still runs, or the review or label is missing
+   red     : a check failed, a triage: label, or a person must merge
+```
+
+Who reviews what:
+
+| Pull request from | Review the merge gate needs |
+|---|---|
+| A branch in this repository, and every commit is by someone with write access | The PR factory review says "Looks good" for this commit |
+| Another repository, or any commit by someone else | Approval of this commit by a person with write access. The PR factory review helps that person. |
+
+A model review of outside code can be steered by that code. That is why outside pull requests need a person.
+
+An agent can take over a fix from an outside pull request. It cherry-picks the commits into its own branch, which keeps the author. It never takes changes to sensitive paths. The commits keep their outside author, so the merge gate still needs a person's approval.
+
+The triage step:
+
+```
   hard rules (no model) ──► triage:needs-human  (draft mission, big diff, sensitive files)
-        │                ──► triage:suspicious  (author has more than 3 open pull requests)
-        ▼
+                        ──► triage:suspicious  (author has more than 3 open pull requests)
   triage model (jev) ─────► triage:suspicious / triage:out-of-scope / triage:needs-human
-        │
-        ▼  genuine fix or improvement that fits MISSION.md and VISION.md
-  needs-review ──► review model ──► one comment on the pull request
-                                          │
-                                          ▼
-               merged once reviewed and in line with the mission
+                        ──► needs-review  (genuine fix or improvement that fits the mission)
 ```
 
 ## Setup
 
 1. Set a monthly credit limit on the OpenRouter key. Anyone can open pull requests, so this limit is the real cost cap.
-2. Add the key as the repository secret `OPENROUTER_API_KEY`. Without it, both jobs skip and nothing is labelled.
-3. Write `MISSION.md` and `VISION.md`, then remove the draft marker line at the top of each. Until then, every pull request gets `triage:needs-human`.
-4. Protect `main`: require a pull request and passing tests before merging, and include administrators. Never make the factory a required check.
-5. Optional: set the repository variables `PR_FACTORY_TRIAGE_MODEL` and `PR_FACTORY_REVIEW_MODEL` to other OpenRouter model names.
+2. Add the key as the repository secret `OPENROUTER_API_KEY`. Without it, the model steps skip and nothing is labelled.
+3. Keep `MISSION.md` and `VISION.md` up to date. A draft marker line at the top of either one sends every pull request to a person.
+4. Protect `main`: require a pull request and the status check `merge-gate`. Do not include administrators. Then you can still merge changes that need a person, such as changes to `.github/`.
+5. Optional: set the repository variables `PR_FACTORY_TRIAGE_MODEL` and `PR_FACTORY_REVIEW_MODEL` to other model names.
 
 The script creates its four labels itself on the first run.
 
@@ -46,3 +66,15 @@ The script creates its four labels itself on the first run.
 - The jobs have the smallest token permissions: read contents, write issues for labels and comments, and write commit statuses for the triage cache. They cannot push or merge.
 - `actions/checkout` is pinned to a commit. The script uses only the Python standard library.
 - The factory only labels and comments. Its token cannot merge. Merge rules are in `MANDATES.md`.
+- The merge gate reads only API data. It never merges. A green gate needs the review of the exact head commit, so new commits make it pending again.
+- The gate reads the review verdict from the commit status `pr-factory/review`, set by `github-actions[bot]`. It never reads the free text of the review.
+- The gate checks the current write access of every reviewer before it counts an approval or a request for changes.
+- A sweep every 15 minutes updates the gate for all open pull requests, so no change is missed.
+
+## Tests
+
+Run the PR factory tests with:
+
+```
+PYTHONDONTWRITEBYTECODE=1 python3 -I -m unittest discover -s .github/pr-factory/tests
+```
