@@ -42,10 +42,14 @@ defmodule KeilaWeb.SESWebhookController do
   end
 
   def webhook(conn, _) do
-    Logger.info("Unhandled SES Webhook: #{inspect(conn.body_params)}")
+    Logger.info("Unhandled SES Webhook of type #{inspect(webhook_type(conn.body_params))}")
 
     conn |> send_resp(204, "")
   end
+
+  # Logs only the type, because the body holds email addresses.
+  defp webhook_type(%{"Type" => type}), do: type
+  defp webhook_type(_), do: nil
 
   defp authorize(conn, _opts) do
     if Keila.Mailings.SenderAdapters.SES.valid_signature?(conn.body_params) do
