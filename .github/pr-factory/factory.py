@@ -203,7 +203,9 @@ def ask_model(model: str, key: str, system: str, user: str, *, json_mode: bool) 
         "model": model,
         "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
         "temperature": 0,
-        "max_tokens": 3000,
+        # Room for reasoning tokens, which count against max_tokens.
+        "max_tokens": 8000,
+        "reasoning": {"effort": "low"},
     }
     if json_mode:
         body["response_format"] = {"type": "json_object"}

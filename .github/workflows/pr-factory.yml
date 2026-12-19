@@ -61,7 +61,7 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           GITHUB_TOKEN: ${{ github.token }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          TRIAGE_MODEL: ${{ vars.PR_FACTORY_TRIAGE_MODEL || 'typesafe/jev-router' }}
+          TRIAGE_MODEL: ${{ vars.PR_FACTORY_TRIAGE_MODEL || 'mistralai/mistral-5-nano' }}
 
   review:
     needs: triage
@@ -107,7 +107,7 @@ jobs:
           EXPECTED_HEAD: ${{ needs.triage.outputs.head || github.event.pull_request.head.sha }}
           GITHUB_TOKEN: ${{ github.token }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          REVIEW_MODEL: ${{ vars.PR_FACTORY_REVIEW_MODEL || 'deepseek/deepseek-v4.1-flash-1214' }}
+          REVIEW_MODEL: ${{ vars.PR_FACTORY_REVIEW_MODEL || 'mistralai/mistral-5-flash' }}
 
   gate:
     name: merge gate

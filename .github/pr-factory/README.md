@@ -7,7 +7,7 @@ pull request opened or updated
  │
  ├─ CI ──────────────── tests, compile warnings, formatting      (ci.yml)
  ├─ Workflow checks ─── workflow lint, PR factory tests          (workflow-checks.yml)
- └─ PR factory ──────── hard rules + jev triage → one label      (pr-factory.yml)
+ └─ PR factory ──────── hard rules + model triage → one label      (pr-factory.yml)
                         needs-review → diff review → status pr-factory/review
  │
  ▼
@@ -34,7 +34,7 @@ The triage step:
 ```
   hard rules (no model) ──► triage:needs-human  (draft mission, big diff, sensitive files)
                         ──► triage:suspicious  (author has more than 3 open pull requests)
-  triage model (jev) ─────► triage:suspicious / triage:out-of-scope / triage:needs-human
+  triage model (Mistral 5 Nano) ─────► triage:suspicious / triage:out-of-scope / triage:needs-human
                         ──► needs-review  (genuine fix or improvement that fits the mission)
 ```
 
@@ -44,7 +44,7 @@ The triage step:
 2. Add the key as the repository secret `OPENROUTER_API_KEY`. Without it, the model steps skip and nothing is labelled.
 3. Keep `MISSION.md` and `VISION.md` up to date. A draft marker line at the top of either one sends every pull request to a person.
 4. Protect `main`: require a pull request and the status check `merge-gate`. Do not include administrators. Then you can still merge changes that need a person, such as changes to `.github/`.
-5. Optional: set the repository variables `PR_FACTORY_TRIAGE_MODEL` and `PR_FACTORY_REVIEW_MODEL` to other model names.
+5. Optional: set the repository variables `PR_FACTORY_TRIAGE_MODEL` and `PR_FACTORY_REVIEW_MODEL` to other OpenRouter model names. The defaults are `mistralai/mistral-5-nano` for triage and `mistralai/mistral-5-flash` for the review.
 
 The script creates its four labels itself on the first run.
 
