@@ -166,6 +166,8 @@ def gather(gh: GitHub, number: int) -> Facts:
     reviews = list(gh.pages(f"/pulls/{number}/reviews"))
     reviewers = {(r.get("user") or {}).get("login") for r in reviews}
     commits = list(gh.pages(f"/pulls/{number}/commits", limit=3))
+    if len(commits) >= 250:  # GitHub lists at most 250 commits per pull request
+        raise Refuse("too many commits to check their authors")
     commit_authors = {(c.get("author") or {}).get("login") for c in commits} | {(c.get("committer") or {}).get("login") for c in commits}
     commit_authors.discard("web-flow")  # GitHub's own committer for web edits and merges
     writers = {

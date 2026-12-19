@@ -167,16 +167,18 @@ class GitHub:
         if label not in current:
             self.call(f"/issues/{number}/labels", method="POST", body={"labels": [label]})
 
-    def cached_verdict(self, head: str) -> str | None:
-        """Triage result stored on the head commit, so a commit is only paid for once."""
-        for st in self.call(f"/commits/{head}/statuses?per_page=100"):
-            if st.get("context") == STATUS_CONTEXT:
-                label = st.get("description")
-                return label if label in TRIAGE_LABELS else None
+    def cached_verdict(self, number: int, head: str) -> str | None:
+        """Triage result stored on the head commit, so a commit is only paid for once.
+        The description is "<label> #<number>": another pull request on the same commit does not reuse it."""
+        for status in self.call(f"/commits/{head}/statuses?per_page=100"):
+            if status.get("context") == STATUS_CONTEXT:
+                label, _, owner = (status.get("description") or "").partition(" #")
+                return label if label in TRIAGE_LABELS and owner == str(number) else None
         return None
 
-    def cache_verdict(self, head: str, label: str) -> None:
-        self.call(f"/statuses/{head}", method="POST", body={"state": "success", "context": STATUS_CONTEXT, "description": label})
+    def cache_verdict(self, number: int, head: str, label: str) -> None:
+        body = {"state": "success", "context": STATUS_CONTEXT, "description": f"{label} #{number}"}
+        self.call(f"/statuses/{head}", method="POST", body=body)
 
     def review_comment(self, number: int) -> dict | None:
         mine = [
@@ -278,7 +280,8 @@ You only see the diff, not the full code base.
 
 Write a short plain-text review:
 1. The first line is the verdict and nothing else: exactly "Looks good", "Needs changes" or "Do not merge".
-   Use "Looks good" only when you found no blocker and no major problem.
+   Use "Looks good" only when you found no blocker and no major problem,
+   and the change fits the MISSION and VISION.
 2. At most 5 findings, most severe first. Each: severity (blocker, major, minor),
    file and line from the diff, the problem, and a concrete fix.
 3. Whether the change fits the MISSION and VISION below, in one sentence."""
@@ -361,6 +364,9 @@ def triage(gh: GitHub, number: int, key: str, model: str, action: str) -> str:
     gh.withdraw_review(number, head)  # first, before anything can fail
     if pr["state"] != "open":
         return LABEL_HUMAN
+    if not key:
+        log("::notice::OPENROUTER_API_KEY is not set: earlier approval withdrawn, no new triage")
+        return ""
     # A person's needs-human label only goes away with new code.
     sticky_now = STICKY_LABELS if action in ("opened", "synchronize") else STICKY_LABELS | {LABEL_HUMAN}
     sticky = gh.labels(number) & sticky_now
@@ -376,7 +382,7 @@ def triage(gh: GitHub, number: int, key: str, model: str, action: str) -> str:
             # Same code, new title or body: no new model call, and no automatic
             # review of text that was not triaged. A maintainer can add the label.
             raise Refuse("title or body edited after triage")
-        cached = gh.cached_verdict(head)
+        cached = gh.cached_verdict(number, head)
         if cached:
             label = cached
             log(f"commit already triaged: {label}")
@@ -390,7 +396,7 @@ def triage(gh: GitHub, number: int, key: str, model: str, action: str) -> str:
             verdict = parse_triage(raw)
             log(f"model verdict: {json.dumps(verdict)}")
             label = decide(verdict)
-            gh.cache_verdict(head, label)
+            gh.cache_verdict(number, head, label)
     except Refuse as e:
         log(f"needs a human: {e}")
         label = LABEL_HUMAN
@@ -460,7 +466,7 @@ def main() -> int:
     number = int(os.environ["PR_NUMBER"])
     key = os.environ.get("OPENROUTER_API_KEY", "")
     gh = GitHub(os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_TOKEN"])
-    if not key:
+    if not key and mode != "triage":
         log("::notice::OPENROUTER_API_KEY is not set, skipping")
         return 0
     try:

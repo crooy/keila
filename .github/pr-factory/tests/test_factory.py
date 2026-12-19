@@ -24,8 +24,8 @@ class FakeGitHub:
     def ensure_labels(self): pass
     def withdraw_review(self, n, h): self.withdrawn += 1; self.l.discard(f.LABEL_REVIEW)
     def labels(self, n): return set(self.l)
-    def cached_verdict(self, h): return self.c
-    def cache_verdict(self, h, l): self.cached = l
+    def cached_verdict(self, n, h): return self.c
+    def cache_verdict(self, n, h, l): self.cached = l
     def open_prs_by(self, u): return 1
     def files(self, n): return self.f
     def diff(self, b, h): return "diff --git a/lib/a.ex b/lib/a.ex\n+x\n"
@@ -140,6 +140,12 @@ class Triage(unittest.TestCase):
         g = FakeGitHub(labels=[f.LABEL_HUMAN], cached="needs-review")
         self.assertEqual(f.triage(g, 1, "k", "m", "reopened"), f.LABEL_HUMAN)
         self.assertIn(f.LABEL_HUMAN, g.l)
+
+    def test_no_key_withdraws_without_labelling(self):
+        g = FakeGitHub(labels=[f.LABEL_REVIEW])
+        self.assertEqual(f.triage(g, 1, "", "m", "edited"), "")
+        self.assertEqual((g.withdrawn, self.calls), (1, []))
+        self.assertNotIn(f.LABEL_REVIEW, g.l)
 
     def test_draft_withdraws(self):
         g = FakeGitHub(pr={**PR, "draft": True})
