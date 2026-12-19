@@ -187,7 +187,7 @@ defmodule Keila.Mailings.DeliveryWorker do
   # Another error occurred. Sending is not retried.
   defp handle_result({:error, reason}, message) do
     Logger.warning(
-      "DeliveryWorker: Failed sending email to #{message.recipient_email} for campaign #{message.campaign_id}: #{inspect(reason)}"
+      "DeliveryWorker: Failed sending message #{message.id} for campaign #{message.campaign_id}: #{inspect(reason)}"
     )
 
     set_message_failed(message)
