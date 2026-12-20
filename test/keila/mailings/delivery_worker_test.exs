@@ -134,6 +134,10 @@ defmodule Keila.Mailings.DeliveryWorkerTest do
         refute redacted =~ "192.0.2.1", redacted
         assert redacted =~ "550 [email] rejected", redacted
       end
+
+      hostile = String.duplicate(~s("a), 50_000)
+      {micros, _} = :timer.tc(fn -> Keila.Mailings.DeliveryWorker.redact_emails(hostile) end)
+      assert micros < 1_000_000
     end
 
     @tag :mailings_worker

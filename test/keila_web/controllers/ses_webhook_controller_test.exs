@@ -82,7 +82,12 @@ defmodule KeilaWeb.SESWebhookControllerTest do
         assert KeilaWeb.SESWebhookController.webhook(conn, %{}).status == 204
       end)
 
-    assert log =~ ~s(Unhandled SES Webhook of type "Notification")
+    assert log =~ "Unhandled SES Webhook of type Notification"
     refute log =~ "private@example.com"
+
+    assert KeilaWeb.SESWebhookController.webhook_type(%{
+             "Type" => %{"a" => "private@example.com"}
+           }) ==
+             "unknown"
   end
 end
