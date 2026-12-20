@@ -64,4 +64,11 @@ defmodule KeilaWeb.SESWebhookControllerTest do
 
     assert 200 == conn.status
   end
+
+  test "unhandled webhooks log only their type, not their body" do
+    body = %{"Type" => "Notification", "Message" => ~s({"mail":{"destination":["a@b.c"]}})}
+
+    assert KeilaWeb.SESWebhookController.webhook_type(body) == "Notification"
+    assert KeilaWeb.SESWebhookController.webhook_type(%{}) == nil
+  end
 end

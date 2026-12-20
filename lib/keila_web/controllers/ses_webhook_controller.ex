@@ -48,8 +48,9 @@ defmodule KeilaWeb.SESWebhookController do
   end
 
   # Logs only the type, because the body holds email addresses.
-  defp webhook_type(%{"Type" => type}), do: type
-  defp webhook_type(_), do: nil
+  @doc false
+  def webhook_type(%{"Type" => type}), do: type
+  def webhook_type(_), do: nil
 
   defp authorize(conn, _opts) do
     if Keila.Mailings.SenderAdapters.SES.valid_signature?(conn.body_params) do
