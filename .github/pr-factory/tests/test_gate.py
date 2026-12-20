@@ -54,8 +54,16 @@ class Gate(unittest.TestCase):
         self.assertEqual(self.state(statuses=[REVIEWED, {"context": "x", "state": "error", "creator": "a", "description": ""}]), "failure")
         old_gate = {"context": "merge-gate", "state": "failure", "creator": "github-actions[bot]", "description": ""}
         self.assertEqual(self.state(statuses=[REVIEWED, old_gate]), "success")
-        cancelled = [{"name": n, "status": "completed", "conclusion": "cancelled"} for n in ("triage", "review")]
-        self.assertEqual(self.state(checks=CHECKS + cancelled), "success")
+        failed = {"name": "triage", "status": "completed", "conclusion": "failure"}
+        self.assertEqual(self.state(checks=CHECKS + [failed]), "failure")
+
+    def test_only_newest_run_of_a_check_counts(self):
+        old = {"name": "triage", "status": "completed", "conclusion": "failure", "started_at": "2026-01-01T00:00:00Z"}
+        new = {**old, "conclusion": "success", "started_at": "2026-01-02T00:00:00Z"}
+        self.assertEqual(g.newest_per_name([old, new]), [new])
+        self.assertEqual(g.newest_per_name([new, old]), [new])
+        queued = {"name": "triage", "status": "queued", "conclusion": None, "started_at": g.QUEUED}
+        self.assertEqual(g.newest_per_name([new, queued]), [queued])
 
     def test_review_status(self):
         self.assertEqual(self.state(statuses=[]), "pending")

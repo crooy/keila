@@ -52,9 +52,7 @@ REQUIRED_CHECKS = (
     "Lint workflows",
     "PR factory tests",
 )
-# The PR factory jobs report through labels and the review status. Their check
-# runs are often cancelled by newer runs, so they must not block the gate.
-OWN_CHECKS = {"merge gate", "triage", "review"}
+OWN_CHECKS = {"merge gate"}
 OWN_STATUSES = {GATE_CONTEXT, STATUS_CONTEXT, REVIEW_CONTEXT}
 WRITE_PERMISSIONS = {"admin", "maintain", "write"}
 
@@ -93,6 +91,21 @@ def latest_reviews(reviews: list[dict], writers: set[str]) -> dict[str, dict]:
         if login in writers and r.get("state") in ("APPROVED", "CHANGES_REQUESTED", "DISMISSED"):
             latest[login] = r
     return latest
+
+
+# A queued run has no start time yet. It sorts after every real time, so it
+# replaces an older finished run and the gate waits for it.
+QUEUED = "9999"
+
+
+def newest_per_name(checks: list[dict]) -> list[dict]:
+    """GitHub keeps one check run per workflow run, so a re-run or a newer run
+    leaves the old result behind. Only the newest run of each name counts."""
+    newest: dict[str, dict] = {}
+    for c in checks:
+        if c["name"] not in newest or c.get("started_at", QUEUED) > newest[c["name"]].get("started_at", QUEUED):
+            newest[c["name"]] = c
+    return list(newest.values())
 
 
 def decide(f: Facts) -> Decision:
@@ -157,9 +170,13 @@ def gather(gh: GitHub, number: int) -> Facts:
     checks = []
     for page in range(1, 11):
         batch = gh.call(f"/commits/{head}/check-runs?filter=latest&per_page=100&page={page}")["check_runs"]
-        checks += [{"name": c["name"], "status": c["status"], "conclusion": c.get("conclusion")} for c in batch]
+        checks += [
+            {"name": c["name"], "status": c["status"], "conclusion": c.get("conclusion"), "started_at": c.get("started_at") or QUEUED}
+            for c in batch
+        ]
         if len(batch) < 100:
             break
+    checks = newest_per_name(checks)
     # The combined status endpoint returns the latest status per context.
     statuses = [
         {"context": s["context"], "state": s["state"], "creator": (s.get("creator") or {}).get("login"), "description": s.get("description") or ""}
