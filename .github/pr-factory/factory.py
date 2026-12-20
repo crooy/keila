@@ -63,6 +63,8 @@ STATUS_CONTEXT = "pr-factory/triage"
 REVIEW_CONTEXT = "pr-factory/review"
 VERDICTS = {"looks good": "success", "needs changes": "failure", "do not merge": "failure"}
 MAX_OPEN_PRS_PER_AUTHOR = 3
+# The open pull request cap stops spam from outsiders, not the project's own people.
+TRUSTED_ASSOCIATIONS = {"OWNER", "MEMBER", "COLLABORATOR"}
 MIN_CONFIDENCE = 0.7
 MODEL_TIMEOUT = 150
 REVIEW_MARKER = "<!-- pr-factory-review -->"
@@ -386,7 +388,10 @@ def triage(gh: GitHub, number: int, key: str, model: str, action: str) -> str:
         if cached:
             label = cached
             log(f"commit already triaged: {label}")
-        elif gh.open_prs_by(pr["user"]["login"]) > MAX_OPEN_PRS_PER_AUTHOR:
+        elif (
+            pr.get("author_association") not in TRUSTED_ASSOCIATIONS
+            and gh.open_prs_by(pr["user"]["login"]) > MAX_OPEN_PRS_PER_AUTHOR
+        ):
             label = LABEL_SUSPICIOUS
             log("hard rule: too many open pull requests by this author")
         elif any(SENSITIVE_PATHS.match(f) for f in gh.files(number)):

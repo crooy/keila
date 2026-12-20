@@ -121,6 +121,12 @@ class Triage(unittest.TestCase):
         self.assertEqual(f.triage(g, 1, "k", "m", "opened"), "needs-review@H")
         self.assertEqual((len(self.calls), g.cached, g.withdrawn), (1, "needs-review", 1))
 
+    def test_open_pr_cap_only_for_outsiders(self):
+        busy = type("Busy", (FakeGitHub,), {"open_prs_by": lambda self, u: 9})
+        self.assertEqual(f.triage(busy(), 1, "k", "m", "opened"), f.LABEL_SUSPICIOUS)
+        owner = busy(pr={**PR, "author_association": "OWNER"})
+        self.assertEqual(f.triage(owner, 1, "k", "m", "opened"), "needs-review@H")
+
     def test_edit_never_calls_model(self):
         g = FakeGitHub(labels=[f.LABEL_REVIEW])
         self.assertEqual(f.triage(g, 1, "k", "m", "edited"), f.LABEL_HUMAN)
