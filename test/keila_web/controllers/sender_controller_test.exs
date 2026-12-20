@@ -24,6 +24,16 @@ defmodule KeilaWeb.SenderControllerTest do
     assert html_response(conn, 200) =~ ~r{New Sender\s*</h1>}
   end
 
+  @tag :sender_controller
+  test "new sender form offers shared sender types", %{conn: conn} do
+    {conn, project} = with_login_and_project(conn)
+    insert!(:mailings_shared_sender)
+
+    {:ok, _lv, html} = live(conn, Routes.sender_path(conn, :new, project.id))
+
+    assert html =~ ~r{<option value="shared_ses"}
+  end
+
   Keila.unless_cloud do
     @tag :sender_controller
     test "creates sender with test adapter and completes email verification", %{conn: conn} do
