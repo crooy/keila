@@ -484,7 +484,7 @@ def main() -> int:
             return 1
     except Exception as e:  # noqa: BLE001 - fail closed on anything
         stopped = isinstance(e, Refuse)
-        log(f"::{'notice' if stopped else 'error'}::{type(e).__name__}: {e}")
+        log(f"::{'notice' if stopped else 'error'}::{type(e).__name__}: {e}{http_detail(e)}")
         if mode == "triage":
             try:
                 gh.set_triage_label(number, LABEL_HUMAN)
@@ -492,6 +492,18 @@ def main() -> int:
                 log(f"could not set {LABEL_HUMAN}: {inner}")
         return 0 if stopped else 1
     return 0
+
+
+def http_detail(e):
+    """Name the failing call and its reason, without headers or tokens."""
+    if not isinstance(e, urllib.error.HTTPError):
+        return ""
+    try:
+        body = e.read(300).decode("utf-8", errors="replace")
+    except Exception:  # noqa: BLE001
+        body = ""
+    url = urllib.parse.urlsplit(e.geturl() or "")
+    return f" ({url.netloc}{url.path}) {body}"
 
 
 if __name__ == "__main__":
