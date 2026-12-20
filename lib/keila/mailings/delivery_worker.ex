@@ -187,12 +187,25 @@ defmodule Keila.Mailings.DeliveryWorker do
   # Another error occurred. Sending is not retried.
   defp handle_result({:error, reason}, message) do
     Logger.warning(
-      "DeliveryWorker: Failed sending email to #{message.recipient_email} for campaign #{message.campaign_id}: #{inspect(reason)}"
+      "DeliveryWorker: Failed sending message #{message.id} for campaign #{message.campaign_id}: #{redact_emails(inspect(reason))}"
     )
 
     set_message_failed(message)
 
     {:cancel, reason}
+  end
+
+  # Provider errors can repeat the recipient address. Logs must not hold it.
+  # Each pattern has one simple repeat, so matching takes linear time even
+  # on hostile provider replies. The input is also capped first.
+  @quoted_email_regex ~r/\\?"[^"\\]*\\?"@[^\s<>(),;"]*/
+  @email_regex ~r/[^\s<>(),;"]*@[^\s<>(),;"]*/
+  @doc false
+  def redact_emails(text) do
+    text
+    |> String.slice(0, 2_000)
+    |> then(&Regex.replace(@quoted_email_regex, &1, "[email]"))
+    |> then(&Regex.replace(@email_regex, &1, "[email]"))
   end
 
   defp set_message_sent(message, receipt) do

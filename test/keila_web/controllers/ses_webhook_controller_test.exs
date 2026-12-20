@@ -1,5 +1,6 @@
 defmodule KeilaWeb.SESWebhookControllerTest do
   use KeilaWeb.ConnCase, async: false
+  require Logger
 
   @message_id "0107017cda9fa5c6-be6757c7-8954-4f49-bea4-259cb6e602de-000000"
   @aws_key "SimpleNotificationService-7ff5318490ec183fbaddaa2a969abfda.pem"
@@ -63,5 +64,30 @@ defmodule KeilaWeb.SESWebhookControllerTest do
       |> post(Routes.ses_webhook_path(conn, :webhook), data)
 
     assert 200 == conn.status
+  end
+
+  test "unhandled webhooks log only their type, not their body", %{conn: conn} do
+    level = Logger.level()
+    Logger.configure(level: :info)
+    on_exit(fn -> Logger.configure(level: level) end)
+
+    body = %{
+      "Type" => "Notification",
+      "Message" => ~s({"mail":{"destination":["private@example.com"]}})
+    }
+
+    log =
+      ExUnit.CaptureLog.capture_log([level: :info], fn ->
+        conn = %{conn | body_params: body}
+        assert KeilaWeb.SESWebhookController.webhook(conn, %{}).status == 204
+      end)
+
+    assert log =~ "Unhandled SES Webhook of type Notification"
+    refute log =~ "private@example.com"
+
+    assert KeilaWeb.SESWebhookController.webhook_type(%{
+             "Type" => %{"a" => "private@example.com"}
+           }) ==
+             "unknown"
   end
 end

@@ -83,6 +83,64 @@ defmodule Keila.Mailings.DeliveryWorkerTest do
     end
 
     @tag :mailings_worker
+    test "a failed send logs the message id but not the recipient address", %{
+      project: project
+    } do
+      contact = insert!(:contact, project_id: project.id, email: "private.person@example.com")
+
+      # Nothing listens on this port, so sending fails with a provider error.
+      sender =
+        insert!(:mailings_sender,
+          config: %Mailings.Sender.Config{type: "smtp", smtp_relay: "127.0.0.1", smtp_port: 1}
+        )
+
+      campaign = insert!(:mailings_campaign, project_id: project.id, sender_id: sender.id)
+
+      assert :ok = Mailings.deliver_campaign(campaign.id)
+      assert %{success: 1} = Oban.drain_queue(queue: :campaign_renderer)
+      assert :ok = schedule_messages()
+
+      job = Keila.Repo.one(from(j in Oban.Job, where: j.queue == "mailer"))
+      message = get_message_for_contact(campaign.id, contact.id)
+
+      log =
+        ExUnit.CaptureLog.capture_log(fn ->
+          assert {:cancel, _} = Keila.Mailings.DeliveryWorker.perform(job)
+        end)
+
+      assert log =~ "Failed sending message #{message.id}"
+      refute log =~ "private.person"
+    end
+
+    test "redact_emails/1 removes addresses from provider errors" do
+      error = ~s({:error, {:permanent_failure, "550 <private.person@example.com>: no such user"}})
+      redacted = Keila.Mailings.DeliveryWorker.redact_emails(error)
+
+      refute redacted =~ "private.person"
+      assert redacted =~ "550 <[email]>: no such user"
+
+      for address <- [
+            ~s("private person"@example.com),
+            "private@[192.0.2.1]",
+            "a.b+c@sub.example.org"
+          ] do
+        redacted =
+          Keila.Mailings.DeliveryWorker.redact_emails(
+            inspect({:error, "550 #{address} rejected"})
+          )
+
+        refute redacted =~ "private", redacted
+        refute redacted =~ "example", redacted
+        refute redacted =~ "192.0.2.1", redacted
+        assert redacted =~ "550 [email] rejected", redacted
+      end
+
+      hostile = String.duplicate(~s("a), 50_000)
+      {micros, _} = :timer.tc(fn -> Keila.Mailings.DeliveryWorker.redact_emails(hostile) end)
+      assert micros < 1_000_000
+    end
+
+    @tag :mailings_worker
     test "cc and bcc are applied to the email", %{project: project, sender: sender} do
       message =
         insert!(:message,
