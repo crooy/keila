@@ -54,6 +54,8 @@ class Gate(unittest.TestCase):
         self.assertEqual(self.state(statuses=[REVIEWED, {"context": "x", "state": "error", "creator": "a", "description": ""}]), "failure")
         old_gate = {"context": "merge-gate", "state": "failure", "creator": "github-actions[bot]", "description": ""}
         self.assertEqual(self.state(statuses=[REVIEWED, old_gate]), "success")
+        cancelled = [{"name": n, "status": "completed", "conclusion": "cancelled"} for n in ("triage", "review")]
+        self.assertEqual(self.state(checks=CHECKS + cancelled), "success")
 
     def test_review_status(self):
         self.assertEqual(self.state(statuses=[]), "pending")

@@ -52,7 +52,9 @@ REQUIRED_CHECKS = (
     "Lint workflows",
     "PR factory tests",
 )
-OWN_CHECKS = {"merge gate"}
+# The PR factory jobs report through labels and the review status. Their check
+# runs are often cancelled by newer runs, so they must not block the gate.
+OWN_CHECKS = {"merge gate", "triage", "review"}
 OWN_STATUSES = {GATE_CONTEXT, STATUS_CONTEXT, REVIEW_CONTEXT}
 WRITE_PERMISSIONS = {"admin", "maintain", "write"}
 
