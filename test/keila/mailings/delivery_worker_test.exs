@@ -118,6 +118,22 @@ defmodule Keila.Mailings.DeliveryWorkerTest do
 
       refute redacted =~ "private.person"
       assert redacted =~ "550 <[email]>: no such user"
+
+      for address <- [
+            ~s("private person"@example.com),
+            "private@[192.0.2.1]",
+            "a.b+c@sub.example.org"
+          ] do
+        redacted =
+          Keila.Mailings.DeliveryWorker.redact_emails(
+            inspect({:error, "550 #{address} rejected"})
+          )
+
+        refute redacted =~ "private", redacted
+        refute redacted =~ "example", redacted
+        refute redacted =~ "192.0.2.1", redacted
+        assert redacted =~ "550 [email] rejected", redacted
+      end
     end
 
     @tag :mailings_worker

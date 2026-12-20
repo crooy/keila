@@ -196,7 +196,9 @@ defmodule Keila.Mailings.DeliveryWorker do
   end
 
   # Provider errors can repeat the recipient address. Logs must not hold it.
-  @email_regex ~r/[^\s"'<>,;:()\[\]]+@[^\s"'<>,;:()\[\]]+/
+  # Covers quoted local parts and domain literals too. It may also hide a
+  # little text next to an address, which is fine for a log line.
+  @email_regex ~r/(?:\\?"[^"]*\\?"|[^\s<>(),;])*@(?:\[[^\]]*\]|[^\s<>(),;])*/
   @doc false
   def redact_emails(text), do: Regex.replace(@email_regex, text, "[email]")
 
