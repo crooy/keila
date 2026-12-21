@@ -2,3 +2,7 @@ _build
 deps
 assets/node_modules
 priv/static
+.git
+.github
+.pi
+uploads
