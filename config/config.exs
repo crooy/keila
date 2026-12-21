@@ -168,3 +168,5 @@ import_config "#{config_env()}.exs"
 if System.get_env("KEILA_CLOUD") in ["1", "true", "TRUE"] do
   import_config "../extra/keila_cloud/config/cloud_config.exs"
 end
+
+# attack
