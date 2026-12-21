@@ -5,8 +5,10 @@ ARG KEILA_CLOUD=0
 ARG KEILA_CLOUD_LICENSE
 
 ENV MIX_ENV=prod
+WORKDIR /app
 
-RUN apk add git npm build-base openssl cmake
+# hadolint ignore=DL3018
+RUN apk add --no-cache git npm build-base openssl cmake
 
 COPY mix.exs mix.lock ./
 COPY config .
@@ -16,7 +18,7 @@ RUN mix local.hex --force && \
     mix deps.compile
 
 COPY assets/package.json assets/package-lock.json ./assets/
-RUN npm ci --prefix ./assets
+RUN npm ci --prefix ./assets --allow-git=root
 
 COPY . .
 RUN mix deps.clean mime --build && \
@@ -27,11 +29,16 @@ FROM elixir:1.20-otp-29-alpine
 ENV HOME=/opt/app
 
 WORKDIR ${HOME}
-COPY --from=build _build/prod/rel/keila ${HOME}
-RUN apk add openssl
-RUN mkdir -p ${HOME} && \
-    adduser -s /bin/sh -u 1001 -G root -h ${HOME} -S -D default && \
-    chown -R 1001:0 ${HOME}
+COPY --from=build /app/_build/prod/rel/keila ${HOME}
+# hadolint ignore=DL3018
+RUN apk upgrade --no-cache && \
+    apk add --no-cache openssl && \
+    mkdir -p ${HOME} && \
+    addgroup -S -g 1001 app && \
+    adduser -S -D -u 1001 -G app -h ${HOME} -s /sbin/nologin app && \
+    chown -R 1001:1001 ${HOME}
+USER 1001:1001
+
 ENTRYPOINT ["/opt/app/bin/keila"]
 CMD ["start"]
 
