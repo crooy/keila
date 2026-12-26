@@ -11,7 +11,7 @@ defmodule KeilaWeb.Api.Schemas.Template do
     },
     type: %{
       type: :string,
-      enum: ["text", "html", "mjml", "hybrid"],
+      enum: ["text", "html", "mjml", "hybrid", "form"],
       example: "mjml"
     },
     mjml_body: %{

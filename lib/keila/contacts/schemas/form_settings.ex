@@ -26,6 +26,7 @@ defmodule Keila.Contacts.Form.Settings do
     field(:failure_text, :string)
     field(:failure_url, :string)
     field(:welcome_enabled, :boolean, default: false)
+    field(:page_template_id, Keila.Templates.Template.Id)
 
     # DEPRECATED
     field(:double_opt_in_subject, :string)
@@ -57,7 +58,8 @@ defmodule Keila.Contacts.Form.Settings do
       :success_url,
       :failure_text,
       :failure_url,
-      :welcome_enabled
+      :welcome_enabled,
+      :page_template_id
     ])
   end
 end

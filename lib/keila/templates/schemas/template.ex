@@ -7,7 +7,7 @@ defmodule Keila.Templates.Template do
     field(:styles, :string)
     field(:assigns, :map)
 
-    field(:type, Ecto.Enum, values: [text: 0, html: 1, mjml: 10, hybrid: 20])
+    field(:type, Ecto.Enum, values: [text: 0, html: 1, mjml: 10, hybrid: 20, form: 30])
     field(:mjml_body, :string)
     field(:html_body, :string)
     field(:text_body, :string)

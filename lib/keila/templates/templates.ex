@@ -74,15 +74,25 @@ defmodule Keila.Templates do
   Options:
     * `:type` - filter by template type. Accepts a single atom (e.g. `:mjml`)
       or a list of atoms (e.g. `[:mjml, :html]`).
+    * `:include_form` - when no `:type` is given, also return templates of
+      type `:form`. Defaults to `false`, because form page templates are not
+      email templates and must not show up in email template pickers.
   """
   @spec get_project_templates(Project.id(), keyword()) :: [Template.t()]
   def get_project_templates(project_id, opts \\ []) when is_id(project_id) do
     from(t in Template, where: t.project_id == ^project_id, order_by: [desc: t.updated_at])
-    |> maybe_filter_template_type(opts[:type])
+    |> maybe_filter_template_type(opts[:type], Keyword.get(opts, :include_form, false))
     |> Repo.all()
   end
 
-  defp maybe_filter_template_type(query, nil), do: query
+  defp maybe_filter_template_type(query, nil, true = _include_form), do: query
+
+  defp maybe_filter_template_type(query, nil, false = _include_form) do
+    from(t in query, where: t.type != :form)
+  end
+
+  defp maybe_filter_template_type(query, type, _include_form),
+    do: maybe_filter_template_type(query, type)
 
   defp maybe_filter_template_type(query, type) when is_atom(type) do
     from(t in query, where: t.type == ^type)
