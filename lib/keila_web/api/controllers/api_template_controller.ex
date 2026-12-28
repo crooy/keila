@@ -22,7 +22,7 @@ defmodule KeilaWeb.ApiTemplateController do
   @spec index(Plug.Conn.t(), map()) :: Plug.Conn.t()
   def index(conn, _params) do
     templates =
-      Templates.get_project_templates(project_id(conn))
+      Templates.get_project_templates(project_id(conn), include_form: true)
       |> then(fn templates ->
         count = Enum.count(templates)
         %Keila.Pagination{data: templates, page: 0, page_count: 1, count: count}

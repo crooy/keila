@@ -49,7 +49,12 @@ defmodule KeilaWeb.Api.Schemas.Form do
           example: "https://example.com/thank-you/{{ contact.id }}"
         },
         failure_text: %{type: :string},
-        failure_url: %{type: :string}
+        failure_url: %{type: :string},
+        page_template_id: %{
+          type: :string,
+          description:
+            "ID of a template with type `form`. Renders all public pages of this form inside that template."
+        }
       }
     },
     fields: %{

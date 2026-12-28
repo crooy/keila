@@ -5,6 +5,7 @@ defmodule KeilaWeb.PublicFormController do
   alias Keila.Contacts.Contact
   alias Keila.Contacts.Form
   alias Keila.Contacts.FormParams
+  alias KeilaWeb.PublicFormPage
   import Ecto.Changeset
   import Keila.Mailings.Renderer.LiquidRenderer, only: [render_liquid: 2, process_assigns: 1]
 
@@ -75,7 +76,7 @@ defmodule KeilaWeb.PublicFormController do
     |> put_meta(:title, form.name)
     |> assign(:changeset, changeset)
     |> assign(:mode, :full)
-    |> render("show.html")
+    |> PublicFormPage.render("show.html")
   end
 
   def double_opt_in(conn, %{"hmac" => hmac}) do
@@ -118,7 +119,7 @@ defmodule KeilaWeb.PublicFormController do
         redirect(conn, external: processed_url)
 
       _other ->
-        render(conn, "success.html")
+        PublicFormPage.render(conn, "success.html")
     end
   end
 
@@ -135,7 +136,7 @@ defmodule KeilaWeb.PublicFormController do
         redirect(conn, external: url)
 
       _other ->
-        render(conn, "double_opt_in_required.html")
+        PublicFormPage.render(conn, "double_opt_in_required.html")
     end
   end
 
@@ -145,7 +146,7 @@ defmodule KeilaWeb.PublicFormController do
         redirect(conn, external: url)
 
       _other ->
-        render(conn, "double_opt_in_failure.html")
+        PublicFormPage.render(conn, "double_opt_in_failure.html")
     end
   end
 
@@ -174,7 +175,7 @@ defmodule KeilaWeb.PublicFormController do
 
     conn
     |> assign(:form, form)
-    |> render("double_opt_in_cancelled.html")
+    |> PublicFormPage.render("double_opt_in_cancelled.html")
   end
 
   @default_unsubscribe_form %Contacts.Form{settings: %Contacts.Form.Settings{}}
@@ -216,7 +217,7 @@ defmodule KeilaWeb.PublicFormController do
       |> assign(:form, form)
       |> assign(:mode, :full)
       |> put_meta(:title, gettext("Unsubscribing ..."))
-      |> render("unsubscribe.html")
+      |> PublicFormPage.render("unsubscribe.html")
     else
       raise KeilaWeb.NotFoundError
     end
@@ -231,7 +232,7 @@ defmodule KeilaWeb.PublicFormController do
   defp render_confirmation(conn) do
     conn
     |> assign(:mode, :full)
-    |> render("confirm.html")
+    |> PublicFormPage.render("confirm.html")
   end
 
   defp fetch(conn, _) do
