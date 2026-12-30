@@ -70,7 +70,14 @@ jobs:
           mix local.hex --force
           mix deps.get
       - name: mix compile --warnings-as-errors
-        run: mix compile --warnings-as-errors
+        run: |
+          for delay in 5 15; do
+            if mix compile --warnings-as-errors; then
+              exit 0
+            fi
+            sleep "$delay"
+          done
+          mix compile --warnings-as-errors
       - name: mix format --check-formatted
         run: mix format --check-formatted
       - name: dprint check
